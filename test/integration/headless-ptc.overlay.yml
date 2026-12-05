@@ -1,8 +1,8 @@
-# Boot the headless profile on the PTC executor served by this checkout.
+# Boot the headless profile on PTC and mount this checkout.
 - id: tool-executor-native
   disabled: true
 - id: tool-executor-ptc
-  disabled: true
+  disabled: false
 - insert:
-    - id: tool-executor-ptc-payload
+    - id: dsh-ptc-payload
       name: 'file:///C:/Users/MartCat2Js/Documents/dsh-ptc-payload/lib/index.js'

@@ -14,13 +14,16 @@ no escaping at all.
 
 ## What it does
 
-1. Adds an optional `payload` parameter to `run_code`.
-   The program reads the text as `__payload`; the wrapper prepends
-   `const __payload = <JSON string>;` before execution.
-2. Rewrites the call before the runtime sees it, and removes `payload` from the arguments.
+1. Adds an optional `payload` parameter to `run_code`, by patching the executor's
+   `describe()` output.
+2. Rewrites the call before the runtime sees it and removes `payload` from the arguments,
+   so the program starts with `const __payload = <JSON string>;`.
 3. Enriches compile failures with the failing program line and a hint, through a
    `tools/post-execute` hook so the text reaches the model instead of only the log.
-4. Adds a short prompt section explaining when to use `payload`.
+
+The plugin mounts one root row and augments whichever PTC executor each agent scope resolves
+to (once per executor, on `agent/created` and before every step). It never registers or replaces
+an executor: if it fails to load, the stock executor keeps working.
 
 ```js
 run_code({
@@ -32,13 +35,12 @@ run_code({
 
 ## Requirements
 
-- DeepSeek Harness `0.2.2-rc.1` (the wrapper extends the exported `PtcExecutor`).
+- DeepSeek Harness `0.2.2-rc.1` with PTC mode enabled for the agent.
 - Node.js 22.13 or newer (uses `module.stripTypeScriptTypes` for diagnostics).
 
-The wrapper resolves the host's own `@deepseek-ai/dsh-tool-executor-ptc` from the running
-installation (`require` anchored at `process.argv[1]`), so it ships no copy of the tool stack and
-cannot drift from the DSH version that loads it. A profile-local copy of that package would miss
-its peer packages; do not add it as a runtime dependency.
+The package has no runtime dependencies and imports nothing from `@deepseek-ai/*`; it only
+talks to the executor instance the host already resolved.
+
 
 ## Install
 
@@ -49,11 +51,11 @@ plugin-manager install is self-applying:
    want a specific release: `github:<you>/dsh-ptc-payload#v0.1.1`).
 2. Restart `dsh web`.
 
-The manager adds the package to `dsh.profile.bundles` and applies its patch, which repoints the
-`ptc` preset's executor row at this package. No YAML editing.
+The manager adds the package to `dsh.profile.bundles` and applies its patch, which inserts one
+row at the profile root. No YAML editing.
 
-Verify with `dsh --profile web --dump-config`: under `preset-ptc`, the `tool-executor-ptc` entry
-should read `dsh-ptc-payload`.
+Verify with `dsh --profile web --dump-config`: a row `dsh-ptc-payload` appears after the other
+bundles, and `preset-ptc` is unchanged. The plugin needs no config of its own.
 
 ### Command line instead
 
@@ -61,20 +63,17 @@ should read `dsh-ptc-payload`.
 one of these:
 
 - add `"dsh-ptc-payload"` to `dsh.profile.bundles` in `~/.dsh/profiles/web/package.json`; or
-- keep it a plain dependency and repoint the row yourself in
-  `~/.dsh/profiles/web/cordis.patch.yml` (bundles are applied in order; later wins):
+- add this line to `~/.dsh/profiles/web/cordis.patch.yml` (a plain root insert; it never
+  touches the preset's own config):
 
 ```yaml
-- id: preset-ptc
-  name: '@deepseek-ai/dsh-agent-preset'
-  config:
-    plugins:
-      - id: tool-executor-ptc
-        name: 'dsh-ptc-payload'
+- insert:
+    - id: dsh-ptc-payload
+      name: 'dsh-ptc-payload'
 ```
 
-Only one tool executor may be registered per scope, so the wrapper replaces the built-in row
-instead of sitting beside it. The preset keeps its other rows; this patch merges by id.
+Do not patch `preset-ptc` itself: loader patches replace an entry's `config` wholesale, which
+drops the preset's `id`, `order`, and the rest of its plugin list.
 
 ### Uninstall
 
@@ -128,4 +127,4 @@ The overlay disables the native and stock PTC executors and mounts this checkout
 安装：包内自带 `cordis.patch.yml` 并声明了 bundle，所以从 Web 插件页用 GitHub 地址装完后重启
 `dsh web` 就生效，管理器会自动把包加进 `dsh.profile.bundles` 并应用 patch，**不需要手改 YAML**。
 如果走命令行 `dsh plugin add`（只是 pnpm 转发，不注册 bundle），需要手动把包名加进
-`dsh.profile.bundles`，或按上面的 YAML 手动指定。卸载：从插件页移除，或删掉对应条目。
+`dsh.profile.bundles`，或按上面的 YAML 手动指定。**不要直接改 `preset-ptc`**：加载器对 patch 是整体替换 `config`，会把 preset 的 `id`、`order` 和其他插件一起删掉。卸载：从插件页移除，或删掉对应条目。
