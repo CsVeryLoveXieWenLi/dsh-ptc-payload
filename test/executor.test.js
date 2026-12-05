@@ -138,7 +138,7 @@ test('enrichDecision leaves other tools and clean results alone', async () => {
 test('the plugin exports the loader contract', async () => {
   const mod = await import('../lib/index.js');
   assert.equal(mod.name, 'ptc-payload');
-  assert.deepEqual(mod.inject, ['tools']);
+  assert.deepEqual(mod.inject, ['tools', 'systemPrompt']);
   assert.equal(typeof mod.apply, 'function');
   assert.equal(mod.default.apply, mod.apply);
 });

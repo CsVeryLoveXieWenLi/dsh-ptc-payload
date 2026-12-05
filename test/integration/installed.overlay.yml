@@ -1,0 +1,8 @@
+# Headless + PTC + the package installed in the web profile.
+- id: tool-executor-native
+  disabled: true
+- id: tool-executor-ptc
+  disabled: false
+- insert:
+    - id: dsh-ptc-payload
+      name: 'file:///C:/Users/MartCat2Js/.dsh/profiles/web/node_modules/dsh-ptc-payload/lib/index.js'

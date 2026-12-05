@@ -20,6 +20,10 @@ no escaping at all.
    so the program starts with `const __payload = <JSON string>;`.
 3. Enriches compile failures with the failing program line and a hint, through a
    `tools/post-execute` hook so the text reaches the model instead of only the log.
+4. Adds a system-prompt section that tells the model to put file contents in `payload`.
+   The generated SDK block still says `run_code` takes two arguments, so the section
+   overrides that wording. Measured before the section: 0 of 2,067 calls used `payload`;
+   after it, the model reaches for it unprompted.
 
 The plugin mounts one root row and augments whichever PTC executor each agent scope resolves
 to (once per executor, on `agent/created` and before every step). It never registers or replaces
@@ -121,6 +125,7 @@ The overlay disables the native and stock PTC executors and mounts this checkout
 装上以后：
 
 - `run_code` 多一个 `payload` 参数，正文作为数据传入，程序里用 `__payload` 读取，**不需要任何转义**；
+- 系统提示词里追加一段规则，明确“写文件/长文本走 payload”，覆盖上游那句 “takes two required arguments”；
 - 真出现语法错误时，报错会带上出错行号和那一行原文，模型改一行就行，不用整段重发；
 - 不传 `payload` 的调用完全不受影响。
 
