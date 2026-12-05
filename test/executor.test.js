@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CodeRunFailedError, PtcExecutor } from '@deepseek-ai/dsh-tool-executor-ptc';
-import { PayloadPtcExecutor } from '../lib/index.js';
+import { definePayloadExecutor } from '../lib/executor.js';
+
+const PayloadPtcExecutor = definePayloadExecutor(PtcExecutor);
 
 const TICK = String.fromCharCode(96);
 
@@ -80,6 +82,28 @@ test('the plugin exports the loader contract', async () => {
   assert.deepEqual(mod.inject, ['tools', 'systemPrompt', 'ptcRuntime']);
   assert.equal(typeof mod.apply, 'function');
   assert.equal(mod.default.apply, mod.apply);
+});
+
+test('apply reports a missing host installation instead of crashing obscurely', async () => {
+  const mod = await import('../lib/index.js');
+  const saved = process.argv.slice();
+  process.argv[0] = 'C:\\definitely-missing\\node.exe';
+  process.argv[1] = 'C:\\definitely-missing\\bin.js';
+  try {
+    assert.throws(
+      () => mod.apply({ tools: { setExecutor() {} }, on() {} }, {}),
+      /cannot resolve @deepseek-ai\/dsh-tool-executor-ptc/,
+    );
+  } finally {
+    process.argv.length = 0;
+    process.argv.push(...saved);
+  }
+});
+
+test('the factory builds a subclass of the supplied base', () => {
+  class Base {}
+  const Derived = definePayloadExecutor(Base);
+  assert.equal(Object.getPrototypeOf(Derived), Base);
 });
 
 test('a settled failure result gains the failing program line', async () => {

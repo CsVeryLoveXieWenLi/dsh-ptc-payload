@@ -35,12 +35,18 @@ run_code({
 - DeepSeek Harness `0.2.2-rc.1` (the wrapper extends the exported `PtcExecutor`).
 - Node.js 22.13 or newer (uses `module.stripTypeScriptTypes` for diagnostics).
 
+The wrapper resolves the host's own `@deepseek-ai/dsh-tool-executor-ptc` from the running
+installation (`require` anchored at `process.argv[1]`), so it ships no copy of the tool stack and
+cannot drift from the DSH version that loads it. A profile-local copy of that package would miss
+its peer packages; do not add it as a runtime dependency.
+
 ## Install
 
 `cordis.patch.yml` ships inside the package and is declared as a bundle patch, so a
 plugin-manager install is self-applying:
 
-1. Open the Web plugin page and install the git address of this repository.
+1. Open the Web plugin page and install the git address of this repository (pin the tag when you
+   want a specific release: `github:<you>/dsh-ptc-payload#v0.1.1`).
 2. Restart `dsh web`.
 
 The manager adds the package to `dsh.profile.bundles` and applies its patch, which repoints the

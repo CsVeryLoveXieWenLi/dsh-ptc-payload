@@ -1,6 +1,6 @@
 {
   "name": "dsh-ptc-payload",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "PTC run_code payload side channel and line-accurate syntax diagnostics for DeepSeek Harness",
   "type": "module",
   "main": "lib/index.js",
@@ -26,9 +26,6 @@
   "engines": {
     "node": ">=22.13"
   },
-  "dependencies": {
-    "@deepseek-ai/dsh-tool-executor-ptc": "0.2.2-rc.1"
-  },
   "scripts": {
     "test": "node --test test/"
   },
@@ -42,5 +39,8 @@
   },
   "peerDependencies": {
     "@deepseek-ai/dsh": ">=0.2.2-rc.1"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-tool-executor-ptc": "0.2.2-rc.1"
   }
 }
