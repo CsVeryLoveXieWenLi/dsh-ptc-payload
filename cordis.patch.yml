@@ -1,0 +1,14 @@
+# Bundle patch for dsh-ptc-payload.
+#
+# The ptc preset owns its tool executor row inside `config.plugins`; a profile
+# may not combine two executors in one scope, so this patch repoints that row at
+# this package instead of adding a second one. Later bundle patches win, and the
+# plugin manager appends new bundles after the shipped ones.
+#
+# Profiles without a `preset-ptc` row (headless, SDK) skip this patch untouched.
+- id: preset-ptc
+  name: '@deepseek-ai/dsh-agent-preset'
+  config:
+    plugins:
+      - id: tool-executor-ptc
+        name: 'dsh-ptc-payload'

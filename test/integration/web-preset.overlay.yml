@@ -1,0 +1,6 @@
+- id: preset-ptc
+  name: '@deepseek-ai/dsh-agent-preset'
+  config:
+    plugins:
+      - id: tool-executor-ptc
+        name: 'file:///C:/Users/MartCat2Js/Documents/dsh-ptc-payload/lib/index.js'
